@@ -1,23 +1,101 @@
 # Stakeout
 
-Stakeout is a scam oracle for crypto wallets. Victims report suspicious addresses for free. Verified reporters stake to promote a report into a time-limited flag. A flag is confirmed only when a verifier posts graph evidence that the target wallet's own behavior matches a scam pattern. Any wallet or contract can call `getStatus(address)`.
+**Stake your evidence, stop the scam before it moves.**
+
+![License: MIT](https://img.shields.io/badge/license-MIT-blue)
+![Base Sepolia testnet](https://img.shields.io/badge/network-Base%20Sepolia%20testnet-0052FF)
+![Solidity](https://img.shields.io/badge/Solidity-363636?logo=solidity&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-000000?logo=nextdotjs&logoColor=white)
+![Python FastAPI](https://img.shields.io/badge/Python-FastAPI-009688?logo=fastapi&logoColor=white)
+![TigerGraph](https://img.shields.io/badge/graph-TigerGraph-F37021)
+![Hacker House Goa 2026: Top 20](https://img.shields.io/badge/Hacker%20House%20Goa%202026-Top%2020-8A2BE2)
+
+Stakeout is an on-chain scam oracle for crypto wallets. It was built for Hacker House Goa 2026, organised by 247pmstudio, where it made it to the top 20.
 
 Hackathon project. Testnet only. Synthetic data only.
 
+## The problem
+
+Scams move money in minutes. Warnings take days to appear, and most are free to post, so they are easy to fake and hard to trust. Wallets and contracts cannot read them at the moment someone is about to send.
+
+## How it works
+
+1. **Report.** Anyone can report a wallet for free. An AI extracts the details from the complaint, code (not the AI) validates the address, and only a hash of the complaint goes on chain.
+2. **Stake.** A verified reporter stakes at least the minimum (`minStake` in `deployments/network.json`: 1000000000000000 wei, which is 0.001 ETH) to raise a time-limited flag (`flagDuration`: 600 seconds). A flag that nobody confirms or challenges lapses, and the stake is credited back in full.
+3. **Graph.** TigerGraph traces the money, and the wallet's own behaviour is scored with the weights and thresholds in `config/scoring.json`.
+4. **Confirm.** A verifier posts the result on chain, but only when the behaviour passes the rules in `config/rules.json` (`behaviorThreshold` 0.4 and at least `minSignals` 1). Reports alone never confirm a wallet. The AI explains the evidence and never decides.
+5. **Check.** Any wallet or contract calls `getStatus(address)` and gets `None`, `Reported`, `Flagged`, `Confirmed` or `Linked`.
+
+```mermaid
+flowchart LR
+    V[Victim] -->|complaint text| W[Web app]
+    W -->|POST /extract| B[Backend and AI]
+    B -->|structured complaint and hash| W
+    W -->|report: address and hash| C[(Stakeout contract)]
+    R[Verified reporter] -->|promote with stake| C
+    C -->|Promoted event| VF[Verifier service]
+    VF -->|analysis request| G[Graph service]
+    G --> TG[(TigerGraph)]
+    VF -->|confirm or link| C
+    X[Any wallet or contract] -->|getStatus| C
+```
+
+## What makes it different
+
+- Accusing costs something: promoting a report into a flag needs a stake, and a flag that is overturned loses it.
+- Only the wallet's own behaviour confirms it. Reports from other people can add confidence but never confirm.
+- The answer lives on chain, so any wallet or contract can read it with one free call.
+- Every decision is explained and can be verified: each confirm and link stores an evidence hash, the `/verify` page recomputes it, and the verifier logs every decision, including refusals, on `/decisions`.
+
+## StakeoutGuard
+
+`StakeoutGuard` (`contracts/StakeoutGuard.sol`) is a small contract that forwards a payment unless the recipient is `Confirmed` or `Linked`, in which case it reverts with `Blocked(to, status)`. `isAllowed(account)` returns the same decision as a view. Its tests (`test/StakeoutGuard.test.ts`) check that it blocks Confirmed members and exit points and Linked addresses, forwards the exact value to `None`, `Reported` and `Flagged` addresses, rejects the zero recipient, and blocks a reentrant call.
+
+## Deployed contracts
+
+Base Sepolia testnet, from `deployments/network.json`. Both are verified on Basescan (recorded in `docs/HANDOFF.md` for 2026-10-30).
+
+| Contract | Address |
+|---|---|
+| Stakeout | [`0x2BDBEa9039F076b9587C2d692d21407Fbe3A66F7`](https://sepolia.basescan.org/address/0x2BDBEa9039F076b9587C2d692d21407Fbe3A66F7#code) |
+| StakeoutGuard | [`0x9999BaDDc06b77B2f11f36A4f728E22916D002CF`](https://sepolia.basescan.org/address/0x9999BaDDc06b77B2f11f36A4f728E22916D002CF#code) |
+
+## Tech stack
+
+- **TigerGraph**: the graph database that holds wallets and transfers.
+- **Solidity and Hardhat**: the contracts and their tests.
+- **Next.js**: the web app.
+- **TypeScript**: the backend and the verifier service.
+- **Python and FastAPI**: the graph service.
+- **An LLM through an OpenAI-compatible API**: extracts complaint details and writes evidence summaries.
+- **Browser speech recognition**: voice input for complaints.
+- **Optional alert webhook (viaSocket)**: can send alerts for verifier decisions.
+
+## Results and limits
+
+All wallets and transfers are synthetic, on a testnet, with no real funds. The behaviour-detection numbers below are the second run in [`docs/evaluation.md`](docs/evaluation.md), on synthetic data, for each of the two seeds (1 and 2):
+
+- Suspicious behaviour: 7 of the 7 scam-labelled wallets were found, and 1 innocent wallet was wrongly flagged (precision 0.875, recall 1.0). The wrongly flagged wallet is an exchange-style hot wallet built to look suspicious (score 0.75).
+- Innocent wallets built to look suspicious: 8 per seed, 7 left alone. The framed innocent wallet scored 0.025 and was left alone.
+- Cluster membership and linked wallets: precision 1.0 and recall 1.0.
+
+Detection is shown on synthetic data and not yet on real scams.
+
 ## Repository layout
 
-| Folder | Contents | Owner |
+| Folder | Contents | Built by |
 |---|---|---|
-| `contracts` | `Stakeout.sol`, `StakeoutGuard.sol`, test-only helpers in `contracts/test` | Person 3 |
-| `test` | Hardhat tests for the contracts | Person 3 |
-| `apps/web` | Next.js web app: `/wallet`, `/report`, `/verify`, `/dashboard`, `/decisions`, `/reviewer` | Person 3 |
-| `services/graph` | Graph service (Python, FastAPI, TigerGraph); see `services/graph/README.md` | Person 1 (first version), Person 2 (completed) |
-| `services/backend` | Backend, AI, verifier service | Person 2 |
-| `shared` | `enums.ts`, exported contract ABIs in `shared/abi`, the hash library in `shared/hash`, schemas in `shared/schemas`, and the voice component in `shared/ui` | All |
-| `config` | Shared configuration agreed by the team: `rules.json` (verifier thresholds, read through `RULES_PATH`) and `scoring.json` (graph behaviour scoring, read by the graph service) | All |
-| `deployments` | Deployed contract addresses per network | All |
-| `docs` | Team documentation, including `docs/person2-handoff.md` | All |
-| `scripts` | Deploy, seed, ABI export, and Safe calldata scripts | Person 3 |
+| `contracts` | `Stakeout.sol`, `StakeoutGuard.sol`, test-only helpers in `contracts/test` | Darshita Lodh |
+| `test` | Hardhat tests for the contracts | Darshita Lodh |
+| `apps/web` | Next.js web app: `/wallet`, `/report`, `/verify`, `/dashboard`, `/decisions`, `/reviewer` | Darshita Lodh |
+| `services/graph` | Graph service (Python, FastAPI, TigerGraph); see `services/graph/README.md` | Akanksha Mishra and Shriya Patil |
+| `services/backend` | Backend, AI, verifier service | Shriya Patil |
+| `shared` | `enums.ts`, exported contract ABIs in `shared/abi`, the hash library in `shared/hash`, schemas in `shared/schemas`, and the voice component in `shared/ui` | Team Synergy |
+| `config` | Shared configuration agreed by the team: `rules.json` (verifier thresholds, read through `RULES_PATH`) and `scoring.json` (graph behaviour scoring, read by the graph service) | Team Synergy |
+| `deployments` | Deployed contract addresses per network | Team Synergy |
+| `docs` | Team documentation, including `docs/person2-handoff.md` | Team Synergy |
+| `scripts` | Deploy, seed, ABI export, and Safe calldata scripts | Darshita Lodh |
 
 Read `AGENTS.md` before changing anything.
 
@@ -253,8 +331,6 @@ npm ci --prefix apps/web
 npm run web:dev
 ```
 
-The hosted demo at https://stakeout-six.vercel.app is connected to a read-only backend (`EXPOSE_WRITE_ROUTES=false`), so `/report` there says reporting is disabled; `/wallet`, `/verify`, `/dashboard`, `/decisions` and the money trail work. Reporting needs the full backend running locally, as below.
-
 Run the commands after the first in a second terminal. Start the backend as described in `docs/person2-handoff.md` for `/report`, `/verify`, `/decisions`, and the `/wallet` summaries. Before `web:dev`, create `apps/web/.env.local` with `NEXT_PUBLIC_DEPLOYMENT=localhost`, `NEXT_PUBLIC_DATA_SOURCE=synthetic`, and the backend URL. To point a browser wallet at the local node, add a network with the node's RPC URL and chain id, and import one of the throwaway accounts the node prints.
 
 `npm run web:test` skips the local-node tests by default. To run them against a seeded local chain, set `STAKEOUT_LOCAL_RPC_URL` to the node's RPC URL for that one command, for example `STAKEOUT_LOCAL_RPC_URL=http://127.0.0.1:8545 npm run web:test` in a POSIX shell.
@@ -307,3 +383,21 @@ Withdrawn(address indexed account, uint256 amount)
 - The reviewer multisig holds `DEFAULT_ADMIN_ROLE` and `REVIEWER_ROLE`. It whitelists and removes reporters, rotates the verifier, removes cluster entries, and decides challenges.
 - One verifier account holds `VERIFIER_ROLE` and posts every `confirm` and `link`.
 - Funds in `rewardPool` leave only through `payReward`, which only the reviewer Safe can call.
+
+## Credits
+
+**Team Synergy**
+
+- [Akanksha Mishra](https://github.com/akanksha1209): TigerGraph graph intelligence
+- [Shriya Patil](https://github.com/ShriyaP1966), team lead: backend, AI extraction, verifier, graph service integration, evaluation
+- [Darshita Lodh](https://github.com/darshita-builds): smart contracts, tests, web app, deployment scripts
+
+Ideation: Akanksha Mishra, Shriya Patil and Darshita Lodh.
+
+Social media and project handling: Akanksha Mishra, Shriya Patil and Darshita Lodh. X: [@_Stakeout](https://x.com/_Stakeout)
+
+Acknowledgements: Hacker House Goa 2026 and 247pmstudio (organisers), TigerGraph.
+
+## License
+
+MIT. See [`LICENSE`](LICENSE).
