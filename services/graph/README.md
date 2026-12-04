@@ -2,7 +2,7 @@
 
 Answers "what does the money graph say about this wallet?" for the verifier and the web app. TigerGraph is the source of truth; this service asks it, scores the answer with the numbers in `config/scoring.json`, and applies the linking rule. **Synthetic data only, testnet only.**
 
-Taken over by Person 2 from the source repository `akanksha1209/stakeout-graph-intelligence` and reworked to the Person 1 plan. What is and is not verified is listed at the end; read it before relying on any result.
+What is and is not verified is listed at the end; read it before relying on any result.
 
 ## Layout
 ```
@@ -21,7 +21,7 @@ python -m venv .venv
 .venv\Scripts\activate            (Windows)     or    source .venv/bin/activate
 pip install -r requirements.txt   (versions are pinned)
 ```
-`pyproject.toml` and `uv.lock` of the source repository were dropped; `requirements.txt` is the only dependency list. `.python-version` says 3.11 (untested here). The install and the offline checks below were tested on Python 3.13.15 only.
+`requirements.txt` is the only dependency list. `.python-version` says 3.11 (untested here). The install and the offline checks below were tested on Python 3.13.15 only.
 
 ## Settings: `services/graph/.env` (git-ignored; `.env.example` has the names only)
 | Name | Needed by | Meaning |

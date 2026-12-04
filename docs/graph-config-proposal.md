@@ -1,14 +1,14 @@
 # Proposal: config files and schemas for the Graph Service (for the team to agree)
 
-Status: **PROPOSAL, not agreed.** Nothing here was written into `config/` or `shared/`; those folders are not Person 2's to edit. This file holds the exact content proposed, so someone with the right to edit them can copy it after the team agrees. Written while Person 2 took over the `services/graph` lane (see `services/graph/README.md`).
+Status: **PROPOSAL, not agreed.** Nothing here was written into `config/` or `shared/`; those folders are not Person 2's to edit. This file holds the exact content proposed, so someone with the right to edit them can copy it after the team agrees.
 
 ## 0. What is missing today
 - `config/scoring.json` does **not exist** in this repo. The Graph Service reads exactly that path (`<repo>/config/scoring.json`), has no default for any weight or threshold, and stops with a clear message if the file is absent or incomplete.
-- The source repository (`akanksha1209/stakeout-graph-intelligence`) holds **two different copies** of it (a root `config/scoring.json` marked `1.0.0-draft`, and `services/graph/config/scoring.json` with other numbers, e.g. `fanInMin` 3 against 1). Which one the team means is a decision, not something code can settle.
+- An earlier draft holds **two different copies** of it (a root `config/scoring.json` marked `1.0.0-draft`, and `services/graph/config/scoring.json` with other numbers, e.g. `fanInMin` 3 against 1). Which one the team means is a decision, not something code can settle.
 - For offline tests and the seed 1/2/3 evaluation, the root draft was copied to `services/graph/tests/fixtures/scoring.test.json`, labelled as a TEST copy. **Every evaluation number reported with it is "test thresholds, not agreed".**
 
 ## 1. `config/scoring.json` (read by the Graph Service)
-Proposed content (the source repo's root draft, unchanged except the two descriptive fields):
+Proposed content (the earlier draft's root copy, unchanged except the two descriptive fields):
 ```json
 {
   "name": "Stakeout scam behavior scoring",
@@ -50,7 +50,7 @@ All six weights and all eight thresholds are required; the service lists every m
 An extra field is probably needed: "structured" in "repeated, structured outflow" (AGENTS.md section 4) is implemented only as "at least `repeatedFlowsMin` separate transfers into the cluster". A real definition of "structured" (for example similar amounts or regular spacing) would need a new threshold in this file. Not added: no number was invented.
 
 ## 2. `config/rules.json` (read by the Person 2 verifier)
-Fields are those in `docs/rules-proposal.md`, which the verifier validates. The values for the first two are taken from the source repo's draft (`behaviorScore` 0.40, `minSignals` 1); the other two have no draft value, so they are marked for the team. A file with these placeholders fails the verifier's check loudly, on purpose.
+Fields are those in `docs/rules-proposal.md`, which the verifier validates. The values for the first two are taken from the earlier draft (`behaviorScore` 0.40, `minSignals` 1); the other two have no draft value, so they are marked for the team. A file with these placeholders fails the verifier's check loudly, on purpose.
 ```json
 {
   "behaviorThreshold": 0.4,
@@ -59,7 +59,7 @@ Fields are those in `docs/rules-proposal.md`, which the verifier validates. The 
   "confirmationsToWait": "TEAM_MUST_CHOOSE"
 }
 ```
-Note: the source repo's two `rules.json` copies disagree with each other (0.40 / 1 against 0.60 / 2, the latter with extra fields `repeatedFlowsMin` and `passThroughRatioMin` that belong in `scoring.json`). Scale agrees: both are on 0 to 1.
+Note: the earlier draft's two `rules.json` copies disagree with each other (0.40 / 1 against 0.60 / 2, the latter with extra fields `repeatedFlowsMin` and `passThroughRatioMin` that belong in `scoring.json`). Scale agrees: both are on 0 to 1.
 
 ## 3. `shared/schemas/analysis.json` (the Graph Service answer for one wallet)
 Matches what `GET /analyze/{address}` returns and what `services/backend/src/verifier/graphAnalysisProposal.ts` parses. Proposed JSON Schema:

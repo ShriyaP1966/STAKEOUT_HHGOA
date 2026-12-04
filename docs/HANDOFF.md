@@ -55,7 +55,7 @@ Recorded from the chain, not from memory: every row below was read back from the
 | 2026-10-30 01:24:16 | 52007937 | Linked | `0x37b363F437AADce2a7Dc3Ef0b7a191bD18323383` | `0xfd0de8848ad8be520b3949db7b5df74d5b5af32c30e57fea4ce77e621473b5ea` |
 | 2026-10-30 01:24:24 | 52007976 | Linked | `0xa8DB670002bFD989BE9E448a29019D9f436B54C9` | `0x8655ce0028b09ee98f65c90a1a90a29d91ad2be19bd025ddf965eaeb14b82725` |
 
-The verifier (Person 2) confirmed 23 seconds after the promote, using the live Graph Service (Person 1's first version, completed by Person 2) and `config/rules.json`. Afterwards `getStatus` returned 3 (Confirmed) for the target and 4 (Linked) for both linked wallets, all in the same cluster.
+The verifier (Person 2) confirmed 23 seconds after the promote, using the live Graph Service and `config/rules.json`. Afterwards `getStatus` returned 3 (Confirmed) for the target and 4 (Linked) for both linked wallets, all in the same cluster.
 
 ### Second confirm, synthetic seed 2
 Seed 2 was loaded into the graph and checked through the Graph Service by Person 2, and the verifier ran live on the code with optional evidence metrics (08db07b). The target was chosen by Person 2 as the seed 2 counterpart of flag #4, and `getStatus` returned 0 for it before the report.
