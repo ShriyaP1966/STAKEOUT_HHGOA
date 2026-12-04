@@ -28,17 +28,23 @@ Scams move money in minutes. Warnings take days to appear, and most are free to 
 5. **Check.** Any wallet or contract calls `getStatus(address)` and gets `None`, `Reported`, `Flagged`, `Confirmed` or `Linked`.
 
 ```mermaid
-flowchart LR
-    V[Victim] -->|complaint text| W[Web app]
-    W -->|POST /extract| B[Backend and AI]
-    B -->|structured complaint and hash| W
-    W -->|report: address and hash| C[(Stakeout contract)]
-    R[Verified reporter] -->|promote with stake| C
-    C -->|Promoted event| VF[Verifier service]
-    VF -->|analysis request| G[Graph service]
-    G --> TG[(TigerGraph)]
-    VF -->|confirm or link| C
-    X[Any wallet or contract] -->|getStatus| C
+flowchart TD
+    V(["Victim"]) -->|"1 complaint"| W["Web app<br/>(also reads status and events)"]
+    W <-->|"extract details,<br/>complaint hash"| B["Backend and LLM<br/>(code validates the address)"]
+    W -->|"1 report: address and hash (free)"| C[("Stakeout contract<br/>Base Sepolia")]
+
+    R(["Verified reporter"]) -->|"2 promote, with stake"| C
+    S(["Reviewer Safe multisig"]) -.->|"whitelists reporters,<br/>decides challenges"| C
+
+    C -->|"Promoted event"| VF["Verifier<br/>applies the rules"]
+    VF -->|"3 analyse the wallet"| G["Graph service"]
+    G --> TG[("TigerGraph<br/>wallets and transfers")]
+    VF -->|"stores evidence,<br/>logs the decision"| B
+    VF -->|"4 confirm or link,<br/>with evidence hash"| C
+
+    X(["Any wallet or app"]) -->|"5 getStatus"| C
+    X -->|"sendTo"| GD["StakeoutGuard<br/>blocks Confirmed or Linked"]
+    GD -->|"checks status"| C
 ```
 
 ## What makes it different
@@ -89,7 +95,7 @@ Detection is shown on synthetic data and not yet on real scams.
 | `contracts` | `Stakeout.sol`, `StakeoutGuard.sol`, test-only helpers in `contracts/test` | Darshita Lodh |
 | `test` | Hardhat tests for the contracts | Darshita Lodh |
 | `apps/web` | Next.js web app: `/wallet`, `/report`, `/verify`, `/dashboard`, `/decisions`, `/reviewer` | Darshita Lodh |
-| `services/graph` | Graph service (Python, FastAPI, TigerGraph); see `services/graph/README.md` | Akanksha Mishra and Shriya Patil |
+| `services/graph` | Graph service (Python, FastAPI, TigerGraph); see `services/graph/README.md` | Shriya Patil and Akanksha Mishra |
 | `services/backend` | Backend, AI, verifier service | Shriya Patil |
 | `shared` | `enums.ts`, exported contract ABIs in `shared/abi`, the hash library in `shared/hash`, schemas in `shared/schemas`, and the voice component in `shared/ui` | Team Synergy |
 | `config` | Shared configuration agreed by the team: `rules.json` (verifier thresholds, read through `RULES_PATH`) and `scoring.json` (graph behaviour scoring, read by the graph service) | Team Synergy |
@@ -388,15 +394,15 @@ Withdrawn(address indexed account, uint256 amount)
 
 **Team Synergy**
 
-- [Akanksha Mishra](https://github.com/akanksha1209): TigerGraph graph intelligence
 - [Shriya Patil](https://github.com/ShriyaP1966), team lead: backend, AI extraction, verifier, graph service integration, evaluation
 - [Darshita Lodh](https://github.com/darshita-builds): smart contracts, tests, web app, deployment scripts
+- [Akanksha Mishra](https://github.com/akanksha1209): TigerGraph graph intelligence
 
-Ideation: Akanksha Mishra, Shriya Patil and Darshita Lodh.
+Ideation: Shriya Patil.
 
-Social media and project handling: Akanksha Mishra, Shriya Patil and Darshita Lodh. X: [@_Stakeout](https://x.com/_Stakeout)
+Social media and project handling: Shriya Patil, Darshita Lodh and Akanksha Mishra. X: [@_Stakeout](https://x.com/_Stakeout)
 
-Acknowledgements: Hacker House Goa 2026 and 247pmstudio (organisers), TigerGraph.
+Acknowledgements: Hacker House Goa 2026 and 247pmstudio (organisers).
 
 ## License
 
